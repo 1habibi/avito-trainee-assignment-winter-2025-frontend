@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  # Backend сервис (API)
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: avito-server
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+    networks:
+      - avito-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/items"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Frontend сервис
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: avito-client
+    ports:
+      - "80:80"
+    depends_on:
+      - server
+    networks:
+      - avito-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  avito-network:
+    driver: bridge
+
